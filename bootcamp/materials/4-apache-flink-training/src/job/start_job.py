@@ -33,7 +33,7 @@ def create_processed_events_sink_kafka(t_env):
     t_env.execute_sql(sink_ddl)
     return table_name
 
-
+# notice how the connector here is different compared to the kafka sink
 def create_processed_events_sink_postgres(t_env):
     table_name = 'processed_events'
     sink_ddl = f"""
@@ -56,6 +56,8 @@ def create_processed_events_sink_postgres(t_env):
     t_env.execute_sql(sink_ddl)
     return table_name
 
+# ScalarFunction takes in one row or one column (IP address)
+# and returns one row or one column (JSON)
 class GetLocation(ScalarFunction):
   def eval(self, ip_address):
     url = "https://api.ip2location.io"
@@ -96,6 +98,7 @@ def create_events_source_kafka(t_env):
             headers VARCHAR,
             event_time VARCHAR,
             event_timestamp AS TO_TIMESTAMP(event_time, '{pattern}')
+            -- WATERMARK for event_timestamp AS event_timestamp - INTERVAL '15' SECOND
         ) WITH (
             'connector' = 'kafka',
             'properties.bootstrap.servers' = '{os.environ.get('KAFKA_URL')}',
@@ -113,23 +116,27 @@ def create_events_source_kafka(t_env):
     t_env.execute_sql(source_ddl)
     return table_name
 
+# THE START OF THE JOB
 def log_processing():
     print('Starting Job!')
-    # Set up the execution environment
+    # STEP 1: Set up the execution environment
     env = StreamExecutionEnvironment.get_execution_environment()
     print('got streaming environment')
     env.enable_checkpointing(10 * 1000)
     env.set_parallelism(1)
 
-    # Set up the table environment
+    # STEP 2: Set up the table environment
     settings = EnvironmentSettings.new_instance().in_streaming_mode().build()
     t_env = StreamTableEnvironment.create(env, environment_settings=settings)
+    # allows us to work with the spark equivalent of what a dataframe is
+
     t_env.create_temporary_function("get_location", get_location)
     try:
         # Create Kafka table
         source_table = create_events_source_kafka(t_env)
         postgres_sink = create_processed_events_sink_postgres(t_env)
         print('loading into postgres')
+        # Write records into the postgres table
         t_env.execute_sql(
             f"""
                     INSERT INTO {postgres_sink}
@@ -143,6 +150,7 @@ def log_processing():
                     FROM {source_table}
                     """
         ).wait()
+        
     except Exception as e:
         print("Writing records from Kafka to JDBC failed:", str(e))
 

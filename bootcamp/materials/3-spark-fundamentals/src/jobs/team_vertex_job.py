@@ -1,5 +1,6 @@
 from pyspark.sql import SparkSession
 
+# note that spark and postgresql have slightly different syntax
 query = """
 
 WITH teams_deduped AS (
@@ -8,8 +9,8 @@ WITH teams_deduped AS (
 )
 SELECT
     team_id AS identifier,
-    'team' AS `type`,
-    map(
+    'team' AS `type`, -- previously 'team'::vertex_type AS type
+    map( -- previously using json_build_object()
         'abbreviation', abbreviation,
         'nickname', nickname,
         'city', city,
@@ -21,12 +22,12 @@ WHERE row_num = 1
 
 """
 
-
 def do_team_vertex_transformation(spark, dataframe):
     dataframe.createOrReplaceTempView("teams")
     return spark.sql(query)
 
-
+# copy pasterd from players_scd_job.py
+# hence why the naming convention is not consistent
 def main():
     spark = SparkSession.builder \
         .master("local") \

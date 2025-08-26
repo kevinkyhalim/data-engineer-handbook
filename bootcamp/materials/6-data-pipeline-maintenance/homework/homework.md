@@ -10,8 +10,8 @@ You are in charge of managing these 5 pipelines that cover the following busines
  - Unit-level profit needed for experiments
  - Aggregate profit reported to investors
 - Growth
- - Aggregate growth reported to investors
  - Daily growth needed for experiments
+ - Aggregate growth reported to investors
 - Engagement 
  - Aggregate engagement reported to investors
 

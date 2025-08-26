@@ -30,6 +30,26 @@ def create_aggregated_events_referrer_sink_postgres(t_env):
     sink_ddl = f"""
         CREATE TABLE {table_name} (
             event_hour TIMESTAMP(3),
+            ip VARCHAR,
+            host VARCHAR,
+            num_hits BIGINT
+        ) WITH (
+            'connector' = 'jdbc',
+            'url' = '{os.environ.get("POSTGRES_URL")}',
+            'table-name' = '{table_name}',
+            'username' = '{os.environ.get("POSTGRES_USER", "postgres")}',
+            'password' = '{os.environ.get("POSTGRES_PASSWORD", "postgres")}',
+            'driver' = 'org.postgresql.Driver'
+        );
+    """
+    t_env.execute_sql(sink_ddl)
+    return table_name
+
+def create_aggregated_events_hw_sink_postgres(t_env):
+    table_name = 'processed_events_aggregated_source'
+    sink_ddl = f"""
+        CREATE TABLE {table_name} (
+            event_hour TIMESTAMP(3),
             host VARCHAR,
             referrer VARCHAR,
             num_hits BIGINT
@@ -93,6 +113,8 @@ def log_aggregation():
 
         aggregated_table = create_aggregated_events_sink_postgres(t_env)
         aggregated_sink_table = create_aggregated_events_referrer_sink_postgres(t_env)
+        aggregated_hw_table = create_aggregated_events_hw_sink_postgres(t_env)
+
         t_env.from_path(source_table)\
             .window(
             Tumble.over(lit(5).minutes).on(col("window_timestamp")).alias("w")

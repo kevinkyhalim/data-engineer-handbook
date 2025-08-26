@@ -38,11 +38,10 @@ WITH streak_started AS (
 
 """
 
-
+# Testing whether the transformation is actually doing what we would like it to do
 def do_player_scd_transformation(spark, dataframe):
     dataframe.createOrReplaceTempView("players")
     return spark.sql(query)
-
 
 def main():
     spark = SparkSession.builder \
